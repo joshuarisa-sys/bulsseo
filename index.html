@@ -493,6 +493,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizin
 .opt input[type=date]{width:auto;max-width:100%}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .af,.pre,.ocard,.sheet .way{min-width:0}
+.sf-ver{font-size:14px;color:var(--muted);margin:0}
 </style>
 </head>
 <body>
@@ -590,6 +591,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <label class="af"><span>받으실 주소</span><input id="o2Addr" type="text" autocomplete="street-address" placeholder="예: 경북 청송군 ○○면 ○○길 12"></label>
       <label class="af"><span>받고 싶은 날</span><input id="o2Date" type="date"></label>
       <a class="btn green ablock" id="o2Go" href="sms:01099843586">문자로 주문하기</a>
+      <p class="anote" id="o2GoNote" role="status" hidden></p>
       <p class="anote">문자 창이 열리면 <b>보내기</b>만 눌러 주세요. 자연수정벌에서 확인 전화를 드려요.</p>
     </div>
     <div class="info">
@@ -645,6 +647,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     <p class="dxprog" id="dxProg"></p>
     <div class="dxres" id="dxRes" hidden></div>
     <a class="btn green ablock" id="dxSms" href="sms:01099843586">그래도 걱정되면 문자 보내기</a>
+    <p class="anote" id="dxSmsNote" role="status" hidden></p>
     <p class="anote">답한 내용이 문자에 자동으로 담겨요. 벌통 사진을 같이 보내 주시면 더 정확해요.</p>
   </section>
 
@@ -864,6 +867,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     </dl>
     <div class="sns sf"><a class="snsb ig" href="https://www.instagram.com/nature_bumblebee" target="_blank" rel="noopener">📷 인스타그램</a><a class="snsb bl" href="https://blog.naver.com/naturebul" target="_blank" rel="noopener">📝 블로그</a></div>
     <p class="sf-copy">© 2026 자연수정벌. All rights reserved.</p>
+    <p class="sf-ver">사이트 버전 <span id="ver">2026.11.30 09:02</span></p>
   </footer>
 </main>
 
@@ -886,6 +890,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <label class="af"><span>받으실 주소</span><input id="oAddr" type="text" autocomplete="street-address" placeholder="예: 경북 청송군 ○○면 ○○길 12"></label>
       <label class="af"><span>받고 싶은 날</span><input id="oDate" type="date"></label>
       <a class="btn green ablock" id="smsGo" href="sms:01099843586">문자로 주문하기</a>
+      <p class="anote" id="smsGoNote" role="status" hidden></p>
       <p class="small">문자 창이 열리면 <b>보내기</b>만 눌러 주세요. 자연수정벌에서 확인 전화를 드려요.</p>
       <div class="info">
         <div class="row"><span class="k">문자·전화</span><span class="v" id="tel">010-9984-3586</span><button class="mini" type="button" data-copy="010-9984-3586" data-label="전화번호를">복사</button></div>
@@ -919,9 +924,20 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 </div>
 
 <script>
-// SMS link: iPhone needs "sms:번호&body=", Android needs "sms:번호?body="
+// SMS link: iPhone needs "sms:번호&body=", Android needs "sms:번호?body=".
+// In-app browsers (KakaoTalk etc.) pass the body to the Messages app without decoding it,
+// so there we copy the order text and open an empty message instead.
+const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|BAND\//i.test(navigator.userAgent);
 function smsHref(body){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(INAPP) return 'sms:01099843586';
   return 'sms:01099843586'+(ios?'&':'?')+'body='+encodeURIComponent(body);}
+const SMSBODY={};
+function smsBind(id,getBody,noteEl){const a=document.getElementById(id);if(!a)return;
+  a.addEventListener('click',e=>{if(!INAPP)return;e.preventDefault();const body=getBody();
+    const go=()=>{location.href='sms:01099843586';};
+    const note=noteEl&&noteEl();if(note){note.className='anote ok';note.textContent='주문 내용을 복사했어요. 문자 창이 열리면 입력칸을 길게 눌러 「붙여넣기」 해 주세요.';}
+    try{navigator.clipboard.writeText(body).then(()=>setTimeout(go,900),()=>{fallbackCopy(body);setTimeout(go,900);});}catch(_){fallbackCopy(body);setTimeout(go,900);}});}
+function fallbackCopy(s){const ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
 
 // ── Assumptions (from the admin console screenshots; adjust freely) ──
 const CFG = { listPrice:70000, promoPrice:60000, promoEnd:'2026-12-31', intervalDays:40, seasonDays:180, firstLeadDays:14,
@@ -1036,7 +1052,7 @@ function planQty(){const r=state.last;const plan=document.querySelector('input[n
 function paintHint(){const n=planQty();
   $('#hint').innerHTML=`주문할 수량 <b>${n}통</b> · <b>${won(n*unit())}</b><br>스마트스토어에서도 수량을 ${n}통으로 골라 주세요.`;
   $('#payAmt').textContent=won(n*unit());
-  $('#smsGo').href=smsHref(smsText());}
+  SMSBODY.smsGo=smsText();$('#smsGo').href=smsHref(SMSBODY.smsGo);}
 function smsText(){const r=state.last;const plan=document.querySelector('input[name=plan]:checked').value;const n=planQty();
   const dv=$('#oDate').value, d=dv?new Date(dv+'T00:00:00'):r.list[0].d;
   return ['[벌써예약 문자 주문]',`작물: ${r.crop.name} ${fmt(Math.round(r.py))}평`,`수량: ${n}통 (${plan==='season'?'시즌 전체':plan==='first'?'1차분':'직접 입력'})`,`받고 싶은 날: ${kd(d)}(${wk(d)})`,`금액: ${won(n*unit())}${promoOn()?' (특가 1통 '+won(CFG.promoPrice)+')':''}`,'',`성함: ${$('#oName').value.trim()}`,`받으실 주소: ${$('#oAddr').value.trim()}`,'입금자명: '].join('\n');}
@@ -1110,7 +1126,7 @@ function paintDx(){
   $('#dxProg').hidden=all;
   $('#dxRes').hidden=!all; if(all) $('#dxRes').innerHTML=dxCards();
   const body=['[벌써예약 벌 상태 문의]',...DXQ.filter(x=>dxA[x.id]).map(x=>`- ${x.q} ${dxA[x.id]==='y'?'예':'아니오'}`),'','성함:','작물/통 수:'].join('\n');
-  $('#dxSms').href=smsHref(body);
+  SMSBODY.dxSms=body;$('#dxSms').href=smsHref(body);
 }
 buildDx();
 
@@ -1260,6 +1276,8 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('load',()=>{if(!/^#(pestBtns)$/.test(location.hash))route();});
 route();
 $('#promoHome').hidden=!promoOn();
+['smsGo','o2Go','dxSms'].forEach(id=>smsBind(id,()=>SMSBODY[id]||'',()=>{const n=document.getElementById(id+'Note');n.hidden=false;return n;}));
+
 
 // Order page (SMS + bank transfer)
 let o2Qty=null, o2Touched=false;
@@ -1271,7 +1289,7 @@ function paintOrder(){
   if(!$('#o2Date').value&&r) $('#o2Date').value=iso(r.list[0].d);
   const dv=$('#o2Date').value, d=dv?new Date(dv+'T00:00:00'):null;
   const body=['[벌써예약 문자 주문]',r?`작물: ${r.crop.name} ${fmt(Math.round(r.py))}평`:'',`수량: ${o2Qty}통`,d?`받고 싶은 날: ${kd(d)}(${wk(d)})`:'',`금액: ${won(o2Qty*unit())}${promoOn()?' (특가 1통 '+won(CFG.promoPrice)+')':''}`,'',`성함: ${$('#o2Name').value.trim()}`,`받으실 주소: ${$('#o2Addr').value.trim()}`,'입금자명: '].filter((x,i)=>x!==''||i===5).join('\n');
-  $('#o2Go').href=smsHref(body);
+  SMSBODY.o2Go=body;$('#o2Go').href=smsHref(body);
 }
 $('#o2Minus').addEventListener('click',()=>{o2Touched=true;o2Qty=Math.max(1,o2Qty-1);paintOrder();});
 $('#o2Plus').addEventListener('click',()=>{o2Touched=true;o2Qty=Math.min(999,o2Qty+1);paintOrder();});
