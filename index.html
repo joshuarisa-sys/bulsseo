@@ -867,7 +867,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     </dl>
     <div class="sns sf"><a class="snsb ig" href="https://www.instagram.com/nature_bumblebee" target="_blank" rel="noopener">📷 인스타그램</a><a class="snsb bl" href="https://blog.naver.com/naturebul" target="_blank" rel="noopener">📝 블로그</a></div>
     <p class="sf-copy">© 2026 자연수정벌. All rights reserved.</p>
-    <p class="sf-ver">사이트 버전 <span id="ver">2026.11.30 09:02</span></p>
+    <p class="sf-ver">사이트 버전 <span id="ver">2026.11.30 09:09</span></p>
   </footer>
 </main>
 
@@ -927,7 +927,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 // SMS link: iPhone needs "sms:번호&body=", Android needs "sms:번호?body=".
 // In-app browsers (KakaoTalk etc.) pass the body to the Messages app without decoding it,
 // so there we copy the order text and open an empty message instead.
-const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|BAND\//i.test(navigator.userAgent);
+const UA=navigator.userAgent, IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// In-app browsers on iPhone have no "Safari/" in their user agent (KakaoTalk, Threads, Instagram, Naver ...)
+const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|Barcelona|Threads|FBAN|FBAV|Line\/|BAND\/|DaumApps/i.test(UA)||(IOS&&!/Safari\//.test(UA));
 function smsHref(body){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(INAPP) return 'sms:01099843586';
   return 'sms:01099843586'+(ios?'&':'?')+'body='+encodeURIComponent(body);}
