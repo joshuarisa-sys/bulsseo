@@ -867,7 +867,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     </dl>
     <div class="sns sf"><a class="snsb ig" href="https://www.instagram.com/nature_bumblebee" target="_blank" rel="noopener">📷 인스타그램</a><a class="snsb bl" href="https://blog.naver.com/naturebul" target="_blank" rel="noopener">📝 블로그</a></div>
     <p class="sf-copy">© 2026 자연수정벌. All rights reserved.</p>
-    <p class="sf-ver">사이트 버전 <span id="ver">2026.11.30 09:09</span></p>
+    <p class="sf-ver">사이트 버전 <span id="ver">2026.11.30 09:22</span></p>
   </footer>
 </main>
 
@@ -931,14 +931,12 @@ const UA=navigator.userAgent, IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platf
 // In-app browsers on iPhone have no "Safari/" in their user agent (KakaoTalk, Threads, Instagram, Naver ...)
 const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|Barcelona|Threads|FBAN|FBAV|Line\/|BAND\/|DaumApps/i.test(UA)||(IOS&&!/Safari\//.test(UA));
 function smsHref(body){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(INAPP) return 'sms:01099843586';
   return 'sms:01099843586'+(ios?'&':'?')+'body='+encodeURIComponent(body);}
 const SMSBODY={};
-function smsBind(id,getBody,noteEl){const a=document.getElementById(id);if(!a)return;
-  a.addEventListener('click',e=>{if(!INAPP)return;e.preventDefault();const body=getBody();
-    const go=()=>{location.href='sms:01099843586';};
-    const note=noteEl&&noteEl();if(note){note.className='anote ok';note.textContent='주문 내용을 복사했어요. 문자 창이 열리면 입력칸을 길게 눌러 「붙여넣기」 해 주세요.';}
-    try{navigator.clipboard.writeText(body).then(()=>setTimeout(go,900),()=>{fallbackCopy(body);setTimeout(go,900);});}catch(_){fallbackCopy(body);setTimeout(go,900);}});}
+// Always open the message with the order filled in; also copy it quietly as a backup.
+function smsBind(id,getBody){const a=document.getElementById(id);if(!a)return;
+  a.addEventListener('click',()=>{const body=getBody();if(!body)return;
+    try{navigator.clipboard.writeText(body).catch(()=>{});}catch(_){}});}
 function fallbackCopy(s){const ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
 
 // ── Assumptions (from the admin console screenshots; adjust freely) ──
@@ -1278,7 +1276,7 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('load',()=>{if(!/^#(pestBtns)$/.test(location.hash))route();});
 route();
 $('#promoHome').hidden=!promoOn();
-['smsGo','o2Go','dxSms'].forEach(id=>smsBind(id,()=>SMSBODY[id]||'',()=>{const n=document.getElementById(id+'Note');n.hidden=false;return n;}));
+['smsGo','o2Go','dxSms'].forEach(id=>smsBind(id,()=>SMSBODY[id]||''));
 
 
 // Order page (SMS + bank transfer)
